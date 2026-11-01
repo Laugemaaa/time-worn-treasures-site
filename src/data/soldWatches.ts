@@ -1,3 +1,9 @@
+import sold757412745 from "@/assets/sold-watches/optimized/rado-companion-757412745.png";
+import sold755482492 from "@/assets/sold-watches/optimized/candino-incabloc-755482492.png";
+import sold755481131 from "@/assets/sold-watches/optimized/roamer-ladies-755481131.png";
+import sold755479638 from "@/assets/sold-watches/optimized/timex-automatic-755479638.png";
+import sold753469777 from "@/assets/sold-watches/optimized/tissot-visodate-753469777.png";
+import sold753468798 from "@/assets/sold-watches/optimized/certina-blue-ribbon-753468798.png";
 import seikoSeptemberSteel from "@/assets/sold-watches/optimized/seiko-6106-7470-september-2026.png";
 import seikoSeptemberLeather from "@/assets/sold-watches/optimized/seiko-6106-7740-september-2026.png";
 import hMoserImage1 from "@/assets/sold-watches/optimized/h-moser-14k-01.jpg";
@@ -112,6 +118,7 @@ export type SoldWatch = {
   title: string;
   imageUrl: string;
   images?: string[];
+  saleType?: "auction" | "fixed-price";
   soldPrice: number;
   currency: string;
   priceLabel?: string;
@@ -124,6 +131,73 @@ export type SoldWatch = {
 };
 
 export const soldWatches: SoldWatch[] = [
+{
+  "id": "rado-companion-757412745",
+  "title": "Vintage Rado Companion ref. 603.3203.4",
+  "imageUrl": sold757412745,
+  "soldPrice": 1521,
+  "currency": "DKK",
+  "itemNumber": "757412745",
+  "soldDate": "26 okt. 2026 06:35",
+  "saleType": "fixed-price",
+  "traderaUrl": "https://www.tradera.com/da/item/1000985/757412745/vintage-rado-companion-ref-603-3203-4"
+},
+{
+  "id": "candino-incabloc-755482492",
+  "title": "Vintage Candino Incabloc Manual Wind Swiss Made",
+  "imageUrl": sold755482492,
+  "soldPrice": 41,
+  "currency": "DKK",
+  "itemNumber": "755482492",
+  "soldDate": "19 okt. 2026 20:52",
+  "numberOfBids": 12,
+  "traderaUrl": "https://www.tradera.com/da/item/1000984/755482492/vintage-candino-incabloc-manual-wind-swiss-made"
+},
+{
+  "id": "roamer-ladies-755481131",
+  "title": "Vintage Roamer Ladies Watch",
+  "imageUrl": sold755481131,
+  "soldPrice": 40,
+  "currency": "DKK",
+  "itemNumber": "755481131",
+  "soldDate": "19 okt. 2026 20:48",
+  "numberOfBids": 9,
+  "traderaUrl": "https://www.tradera.com/da/item/1000984/755481131/vintage-roamer-ladies-watch"
+},
+{
+  "id": "timex-automatic-755479638",
+  "title": "Vintage Timex Automatic 17 Jewels Date Swiss Made Ladies Watch",
+  "imageUrl": sold755479638,
+  "soldPrice": 184,
+  "currency": "DKK",
+  "itemNumber": "755479638",
+  "soldDate": "19 okt. 2026 20:42",
+  "numberOfBids": 18,
+  "traderaUrl": "https://www.tradera.com/da/item/1000985/755479638/vintage-timex-automatic-17-jewels-date-swiss-made-ladies-watch"
+},
+{
+  "id": "tissot-visodate-753469777",
+  "title": "Vintage Tissot Visodate Seastar Seven Automatic Ladies Watch",
+  "imageUrl": sold753469777,
+  "soldPrice": 75,
+  "currency": "DKK",
+  "itemNumber": "753469777",
+  "soldDate": "9 okt. 2026 00:32",
+  "numberOfBids": 17,
+  "traderaUrl": "https://www.tradera.com/da/item/1000985/753469777/vintage-tissot-visodate-seastar-seven-automatic-ladies-watch"
+},
+{
+  "id": "certina-blue-ribbon-753468798",
+  "title": "Vintage Certina Blue Ribbon – Cal. 25-651 – 21 Jewels – Automatic – Defective",
+  "imageUrl": sold753468798,
+  "soldPrice": 449,
+  "currency": "DKK",
+  "itemNumber": "753468798",
+  "soldDate": "9 okt. 2026 00:07",
+  "numberOfBids": 17,
+  "traderaUrl": "https://www.tradera.com/da/item/1000985/753468798/vintage-certina-blue-ribbon-cal-25-651-21-jewels-automatic-defective"
+},
+
   {
     id: "seiko-5-actus-6106-7470-751611229",
     title: "Seiko 5 Actus SS 6106-7470 Automatic 23J Vintage 1970",

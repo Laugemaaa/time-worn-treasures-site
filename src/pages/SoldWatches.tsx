@@ -266,6 +266,7 @@ function SoldWatchCard({ watch, index }: { watch: SoldWatch; index: number }) {
 
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
           <span className="font-semibold text-foreground">{formatSoldPrice(watch, lang)}</span>
+          {watch.saleType === "fixed-price" && <span>{({ en: "Buy now", da: "Køb nu", sv: "Köp nu", no: "Kjøp nå" })[lang]}</span>}
           {watch.numberOfBids && (
             <span className="inline-flex items-center gap-1">
               <Gavel className="h-3 w-3" />

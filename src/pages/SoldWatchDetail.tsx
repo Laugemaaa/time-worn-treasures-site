@@ -150,7 +150,8 @@ function SoldWatchDetailContent({ watch }: { watch: SoldWatch }) {
                 </span>
               </div>
 
-              {watch.numberOfBids && (
+              {watch.saleType === "fixed-price" && <span>{({ en: "Buy now", da: "Køb nu", sv: "Köp nu", no: "Kjøp nå" })[lang]}</span>}
+          {watch.numberOfBids && (
                 <p className="mt-4 text-xs uppercase tracking-[0.16em] text-muted-foreground">
                   {t("sold.bids", { count: watch.numberOfBids })}
                 </p>
