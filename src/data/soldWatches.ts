@@ -1,3 +1,8 @@
+import sold755495019 from "@/assets/sold-watches/optimized/seiko-serviced-755495019.png";
+import sold759023292 from "@/assets/sold-watches/optimized/casio-md-518-759023292.png";
+import sold759021033 from "@/assets/sold-watches/optimized/lanco-automatic-759021033.png";
+import sold759019170 from "@/assets/sold-watches/optimized/certina-bristol-759019170.png";
+import sold759016047 from "@/assets/sold-watches/optimized/mora-incabloc-759016047.png";
 import sold757412745 from "@/assets/sold-watches/optimized/rado-companion-757412745.png";
 import sold755482492 from "@/assets/sold-watches/optimized/candino-incabloc-755482492.png";
 import sold755481131 from "@/assets/sold-watches/optimized/roamer-ladies-755481131.png";
@@ -131,6 +136,62 @@ export type SoldWatch = {
 };
 
 export const soldWatches: SoldWatch[] = [
+{
+  "id": "seiko-serviced-755495019",
+  "title": "SERVICED – Seiko 5 Actus SS 6106-8670 – 23 Jewels – Automatic",
+  "imageUrl": sold755495019,
+  "soldPrice": 1246,
+  "currency": "DKK",
+  "itemNumber": "755495019",
+  "soldDate": "28 nov. 2026 23:43",
+  "saleType": "fixed-price",
+  "traderaUrl": "https://www.tradera.com/da/item/1000985/755495019/serviced-seiko-5-actus-ss-6106-8670-23-jewels-automatic"
+},
+{
+  "id": "casio-md-518-759023292",
+  "title": "Vintage Casio MD-518 – 100M",
+  "imageUrl": sold759023292,
+  "soldPrice": 74,
+  "currency": "DKK",
+  "itemNumber": "759023292",
+  "soldDate": "8 nov. 2026 21:40",
+  "numberOfBids": 16,
+  "traderaUrl": "https://www.tradera.com/da/item/1902/759023292/vintage-casio-md-518-100m"
+},
+{
+  "id": "lanco-automatic-759021033",
+  "title": "Vintage Lanco Automatic Herreur",
+  "imageUrl": sold759021033,
+  "soldPrice": 23,
+  "currency": "DKK",
+  "itemNumber": "759021033",
+  "soldDate": "8 nov. 2026 21:34",
+  "numberOfBids": 5,
+  "traderaUrl": "https://www.tradera.com/da/item/1000985/759021033/vintage-lanco-automatic-herreur"
+},
+{
+  "id": "certina-bristol-759019170",
+  "title": "Vintage Certina Bristol 228",
+  "imageUrl": sold759019170,
+  "soldPrice": 110,
+  "currency": "DKK",
+  "itemNumber": "759019170",
+  "soldDate": "8 nov. 2026 21:30",
+  "numberOfBids": 11,
+  "traderaUrl": "https://www.tradera.com/da/item/1000984/759019170/vintage-certina-bristol-228"
+},
+{
+  "id": "mora-incabloc-759016047",
+  "title": "Vintage Mora Incabloc",
+  "imageUrl": sold759016047,
+  "soldPrice": 1,
+  "currency": "DKK",
+  "itemNumber": "759016047",
+  "soldDate": "8 nov. 2026 21:23",
+  "numberOfBids": 1,
+  "traderaUrl": "https://www.tradera.com/da/item/1000984/759016047/vintage-mora-incabloc"
+},
+
 {
   "id": "rado-companion-757412745",
   "title": "Vintage Rado Companion ref. 603.3203.4",
