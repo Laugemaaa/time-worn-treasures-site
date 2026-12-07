@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 import { Carousel, CarouselContent, CarouselItem, type CarouselApi } from "@/components/ui/carousel";
 
 // Verified total on Tradera; includes ratings without a written comment.
-const VERIFIED_REVIEW_TOTAL = 31;
+const VERIFIED_REVIEW_TOTAL = 40;
 
 const TRADERA_URL = "https://www.tradera.com/da/profile/feedback/6841860/grandpasheritage";
 
