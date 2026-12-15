@@ -1,3 +1,4 @@
+import { extractWatchSpecifications } from "@/lib/watchSpecifications";
 import { useLocalizedContent } from "@/i18n/localizedContent";
 import { useLocalizedText } from "@/i18n/localizedText";
 import { useEffect, useState } from "react";
@@ -12,14 +13,10 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import {
   ArrowLeft,
   BadgeCheck,
-  CalendarDays,
   ChevronLeft,
   ChevronRight,
   Expand,
   ExternalLink,
-  Ruler,
-  ShieldCheck,
-  Tag,
 } from "lucide-react";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import { SEO, SITE_NAME, SITE_URL } from "@/components/SEO";
@@ -29,102 +26,6 @@ const LIVE_PRODUCT_REFRESH_MS = 30_000;
 function getItemNumber(product: Product): string | undefined {
   const urlMatch = product.traderaUrl.match(/\/item\/\d+\/(\d+)\//);
   return urlMatch?.[1] || product.id || undefined;
-}
-
-function getListingParts(description: string | undefined): string[] {
-  if (!description) return [];
-  return description
-    .split("|")
-    .map((part) => part.trim().split(/\r?\n/)[0]?.trim() ?? "")
-    .filter(Boolean);
-}
-
-function translateListingValue(value: string, lang: string): string {
-  const lower = value.toLowerCase();
-  const translations: Record<string, Record<string, string>> = {
-    herre: {
-      en: "Men's watch",
-      da: "Herreur",
-      sv: "Herrklocka",
-      no: "Herreklokke",
-    },
-    dame: {
-      en: "Women's watch",
-      da: "Dameur",
-      sv: "Damklocka",
-      no: "Dameklokke",
-    },
-    unisex: {
-      en: "Unisex watch",
-      da: "Unisex-ur",
-      sv: "Unisexklocka",
-      no: "Unisexklokke",
-    },
-    "god brugt stand": {
-      en: "Good used condition",
-      da: "God brugt stand",
-      sv: "Gott begagnat skick",
-      no: "God brukt tilstand",
-    },
-    "meget god stand": {
-      en: "Very good condition",
-      da: "Meget god stand",
-      sv: "Mycket gott skick",
-      no: "Meget god tilstand",
-    },
-    "ingen eller minimale tegn på brug": {
-      en: "No or minimal signs of use",
-      da: "Ingen eller minimale tegn på brug",
-      sv: "Inga eller minimala tecken på användning",
-      no: "Ingen eller minimale tegn til bruk",
-    },
-  };
-
-  return translations[lower]?.[lang] ?? value;
-}
-
-type OriginalListingSections = {
-  keyNotes: string[];
-  specifications: string[];
-  sellerNotes: string[];
-};
-
-function getOriginalListingSections(
-  description: string | undefined,
-  listingParts: string[],
-): OriginalListingSections {
-  const sections: OriginalListingSections = {
-    keyNotes: [],
-    specifications: [],
-    sellerNotes: [],
-  };
-  if (!description) return sections;
-
-  const listingPartSet = new Set(listingParts.map((part) => part.toLowerCase()));
-  let currentSection: keyof OriginalListingSections = "keyNotes";
-
-  for (const rawLine of description.split(/\r?\n/)) {
-    const line = rawLine.trim();
-    if (!line || line === "|" || listingPartSet.has(line.toLowerCase())) continue;
-
-    if (/^specifications$/i.test(line)) {
-      currentSection = "specifications";
-      continue;
-    }
-
-    if (line.startsWith("•")) {
-      sections.specifications.push(line.replace(/^•\s*/, ""));
-      continue;
-    }
-
-    if (currentSection === "specifications") {
-      currentSection = "sellerNotes";
-    }
-
-    sections[currentSection].push(line);
-  }
-
-  return sections;
 }
 
 const ProductDetail = () => {
@@ -184,31 +85,8 @@ const ProductDetail = () => {
 
   const galleryImages = product?.images?.length ? product.images : product ? [product.imageUrl] : [];
   const selectedImage = galleryImages[selectedImageIndex] || product?.imageUrl || "";
-  const listingParts = product ? getListingParts(product.shortDescription) : [];
-  const listingLabels = [
-    t("detail.specAudience"),
-    t("detail.specCondition"),
-    t("detail.specBrand"),
-    t("detail.specSize"),
-    t("detail.specPeriod"),
-  ];
-  const listingFacts = product
-    ? [
-        { label: t("detail.specItem"), value: getItemNumber(product), icon: Tag },
-        ...listingParts.map((value, index) => ({
-          label: listingLabels[index] ?? t("detail.specNotes"),
-          value: translateListingValue(value, lang),
-          icon: [BadgeCheck, ShieldCheck, Tag, Ruler, CalendarDays][index] ?? BadgeCheck,
-        })),
-      ].filter((fact) => fact.value)
-    : [];
-  const originalListingSections = product
-    ? getOriginalListingSections(product.fullDescription, listingParts)
-    : { keyNotes: [], specifications: [], sellerNotes: [] };
-  const hasOriginalListingNotes =
-    originalListingSections.keyNotes.length > 0 ||
-    originalListingSections.specifications.length > 0 ||
-    originalListingSections.sellerNotes.length > 0;
+  const specifications = extractWatchSpecifications(product?.fullDescription);
+  const labelIndex = ({ en: 1, da: 2, sv: 3, no: 4 } as const)[lang];
   const seoDescription = product
     ? lang === "da"
       ? product.shortDescription ||
@@ -417,107 +295,23 @@ const ProductDetail = () => {
                 </a>
               </div>
 
-              {listingFacts.length > 0 && (
-                <section className="rounded-lg border border-border/70 bg-card/80 p-5 shadow-[0_16px_42px_-28px_rgba(44,33,24,0.5)]">
-                  <p className="text-xs font-semibold uppercase tracking-[0.22em] text-primary">
-                    {t("detail.listingInfoEyebrow")}
-                  </p>
-                  <h2 className="mt-2 font-serif text-2xl font-semibold text-foreground">
-                    {t("detail.listingInfoTitle")}
-                  </h2>
-
-                  <dl className="mt-5 grid gap-x-6 gap-y-0 sm:grid-cols-2">
-                    {listingFacts.map((fact) => {
-                      const Icon = fact.icon;
-
-                      return (
-                        <div
-                          key={`${fact.label}-${fact.value}`}
-                          className="border-t border-border/70 py-4"
-                        >
-                          <dt className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-                            <Icon className="h-3.5 w-3.5 text-primary" />
-                            {fact.label}
-                          </dt>
-                          <dd className="mt-2 text-base font-medium leading-snug text-foreground">
-                            {fact.value}
-                          </dd>
-                        </div>
-                      );
-                    })}
-                  </dl>
-                </section>
-              )}
-
-              {hasOriginalListingNotes && (
-                <section className="rounded-lg border border-border/70 bg-card/70 p-5">
-                  <h2 className="font-serif text-2xl font-semibold text-foreground">
-                    {t("detail.originalNotesTitle")}
-                  </h2>
-                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                    {t("detail.originalNotesIntro")}
-                  </p>
-
-                  <div className="mt-5 space-y-6">
-                    {originalListingSections.keyNotes.length > 0 && (
-                      <div className="border-t border-border/70 pt-4">
-                        <h3 className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
-                          {t("detail.keyNotesTitle")}
-                        </h3>
-                        <div className="mt-3 flex flex-wrap gap-2">
-                          {originalListingSections.keyNotes.map((note) => (
-                            <span
-                              key={content(note)}
-                              className="rounded-full border border-border/80 bg-background/35 px-3 py-1 text-sm leading-relaxed text-foreground/85"
-                            >
-                              {note}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    {originalListingSections.specifications.length > 0 && (
-                      <div className="border-t border-border/70 pt-4">
-                        <h3 className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
-                          {t("detail.specificationsTitle")}
-                        </h3>
-                        <ul className="mt-3 grid gap-x-5 gap-y-2 text-sm leading-relaxed text-muted-foreground sm:grid-cols-2">
-                          {originalListingSections.specifications.map((spec) => (
-                            <li key={content(spec)} className="flex gap-2">
-                              <span className="mt-[0.72em] h-1.5 w-1.5 shrink-0 rounded-full bg-primary/80" />
-                              <span>{spec}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-
-                    {originalListingSections.sellerNotes.length > 0 && (
-                      <div className="border-t border-border/70 pt-4">
-                        <h3 className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
-                          {t("detail.sellerNotesTitle")}
-                        </h3>
-                        <div className="mt-3 space-y-3">
-                          {originalListingSections.sellerNotes.map((note) => (
-                            <p key={note} className="text-sm leading-relaxed text-muted-foreground">
-                              {note}
-                            </p>
-                          ))}
-                        </div>
-                      </div>
-                    )}
+              <section className="watch-specification-panel" aria-labelledby="watch-specification-title">
+                <div className="watch-specification-header">
+                  <span className="watch-specification-seal" aria-hidden="true"><BadgeCheck size={23} strokeWidth={1}/></span>
+                  <div>
+                    <p className="text-[10px] uppercase tracking-[.22em] text-primary">{t("detail.listingInfoEyebrow")}</p>
+                    <h2 id="watch-specification-title" className="mt-2 font-serif text-2xl text-foreground">{t("detail.specificationsTitle")}</h2>
                   </div>
-                </section>
-              )}
+                </div>
+                <dl className="watch-specification-grid">
+                  {specifications.map(spec => <div key={spec.key} className="watch-specification-field">
+                    <dt>{spec.labels[labelIndex]}</dt>
+                    <dd>{content(spec.value)}</dd>
+                  </div>)}
+                  <div className="watch-specification-field"><dt>{t("detail.specItem")}</dt><dd>{getItemNumber(product)}</dd></div>
+                </dl>
+              </section>
 
-              {product.historyNote && (
-                <blockquote className="border-l-2 border-primary/30 pl-4 py-2">
-                  <p className="text-sm italic leading-relaxed text-muted-foreground">
-                    {content(product.historyNote)}
-                  </p>
-                </blockquote>
-              )}
             </div>
           </article>
         )}

@@ -684,3 +684,23 @@
     radial-gradient(ellipse at 0% 42%, rgba(133, 100, 64, 0.09), transparent 58%);
 }
 #buy-now-preview { scroll-margin-top: 110px; }
+
+
+.watch-specification-panel {
+  overflow: hidden;
+  border: 1px solid #cbb18038;
+  border-radius: 16px;
+  background: #261e17;
+  box-shadow: inset 0 1px 0 #eadcc60a, 0 18px 48px -30px #09060399;
+}
+.watch-specification-header { display: flex; align-items: center; gap: 16px; padding: 26px; border-bottom: 1px solid #cbb18026; }
+.watch-specification-seal { display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 48px; height: 48px; border: 1px solid #cbb18055; border-radius: 50%; color: #cbb180; background: #cbb18008; }
+.watch-specification-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 6px 26px 18px; column-gap: 24px; }
+.watch-specification-field { position: relative; min-width: 0; padding: 20px 0; border-bottom: 1px solid #cbb1801f; transition: background-color 250ms ease; }
+.watch-specification-field::after { content: ''; position: absolute; bottom: -1px; left: 0; width: 32px; height: 1px; background: #cbb180; transform: scaleX(0); transform-origin: left; transition: transform 300ms ease; }
+.watch-specification-field:hover::after { transform: scaleX(1); }
+.watch-specification-field dt { font-size: 10px; line-height: 1.7; letter-spacing: .12em; text-transform: uppercase; color: #cbb180; }
+.watch-specification-field dd { margin-top: 7px; font-size: 15px; line-height: 1.65; color: #eadcc6; overflow-wrap: anywhere; transition: color 250ms ease; }
+.watch-specification-field:hover dd { color: #fff3da; }
+@media (max-width: 420px) { .watch-specification-grid { grid-template-columns: 1fr; padding-inline: 20px; } .watch-specification-header { padding: 22px 20px; } }
+@media (prefers-reduced-motion: reduce) { .watch-specification-field, .watch-specification-field::after, .watch-specification-field dd { transition: none; } }
