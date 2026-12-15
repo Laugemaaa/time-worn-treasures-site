@@ -103,6 +103,7 @@ async function enrichProductsFromItemPages(products, referenceDate) {
 async function scrapeProductsFromSellerProfile(referenceDate) {
   const sellerProfileUrl = `https://www.tradera.com/da/profile/items/${SELLER_ID}/${SELLER_ALIAS}`;
   const response = await fetch(sellerProfileUrl, {
+    signal: AbortSignal.timeout(20000),
     headers: {
       Accept: "text/html,application/xhtml+xml",
       "User-Agent": "grandpas-heritage-site-sync/1.0",
@@ -133,6 +134,7 @@ async function scrapeProductsFromSellerProfile(referenceDate) {
 async function fetchFeedbackFromProfile() {
   const feedbackPageUrl = `https://www.tradera.com/da/profile/feedback/${SELLER_ID}/${SELLER_ALIAS}`;
   const pageResponse = await fetch(feedbackPageUrl, {
+    signal: AbortSignal.timeout(20000),
     headers: {
       Accept: "text/html,application/xhtml+xml",
       "User-Agent": "grandpas-heritage-site-sync/1.0",
@@ -158,6 +160,7 @@ async function fetchFeedbackFromProfile() {
   }).toString();
 
   const response = await fetch(feedbackApiUrl, {
+    signal: AbortSignal.timeout(20000),
     headers: {
       Accept: "application/json",
       Cookie: cookieHeader,
@@ -279,6 +282,7 @@ function escapeXml(value) {
 
 async function scrapeItemPage(itemUrl, referenceDate) {
   const response = await fetch(itemUrl, {
+    signal: AbortSignal.timeout(20000),
     headers: {
       Accept: "text/html,application/xhtml+xml",
       "User-Agent": "grandpas-heritage-site-sync/1.0",
