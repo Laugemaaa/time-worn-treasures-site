@@ -62,7 +62,37 @@ async function fetchProductsFromApi(referenceDate) {
   if (!response.ok) throw new Error('HTTP ' + response.status);
   const items = await response.json();
   if (!Array.isArray(items)) throw new Error('Unexpected Tradera REST response');
-  return items.map(item => mapRestItem(item, referenceDate)).filter(Boolean);
+  const products = [];
+  for (const item of items) {
+    if (!mapRestItem(item, referenceDate)) continue;
+    let detailed = item;
+    try {
+      const detailResponse = await fetch('https://api.tradera.com/v4/items/' + item.id, {
+        headers: { Accept: 'application/json', 'X-App-Id': APP_ID, 'X-App-Key': APP_KEY },
+        signal: AbortSignal.timeout(20000),
+      });
+      if (!detailResponse.ok) throw new Error('HTTP ' + detailResponse.status);
+      const detail = await detailResponse.json();
+      if (String(detail.id) !== String(item.id)) throw new Error('Mismatched item detail');
+      detailed = { ...item, ...detail };
+    } catch (error) { console.warn('Tradera item detail failed for ' + item.id + ': ' + error.message); }
+    const product = mapRestItem(detailed, referenceDate);
+    if (!product) continue;
+    // The seller list deliberately omits longDescription; keep a known
+    // description for this same item if the detail endpoint is unavailable.
+    if (!product.fullDescription) {
+      try {
+        const previous = JSON.parse(await fs.readFile(path.join(process.cwd(), 'public', 'tradera-products.json'), 'utf8'));
+        const saved = previous.find(p => String(p.id) === product.id);
+        if (saved?.fullDescription) {
+          product.fullDescription = saved.fullDescription;
+          product.shortDescription = saved.shortDescription;
+        }
+      } catch { /* No previous description is available. */ }
+    }
+    products.push(product);
+  }
+  return products;
 }
 
 function mapRestItem(item, referenceDate) {
@@ -70,7 +100,7 @@ function mapRestItem(item, referenceDate) {
   if (item.status?.ended || new Date(item.endDate).getTime() <= referenceDate.getTime()) return null;
   const listingType = classifyListingType(item.itemType);
   if (!listingType) return null;
-  const images = [...new Set([...(item.detailedImageLinks || []).map(x => x.url), ...(item.imageLinks || []), item.thumbnailLink].filter(Boolean))];
+  const images = dedupeByImageIdentity([...(item.detailedImageLinks || []).map(x => x.url), ...(item.imageLinks || []), item.thumbnailLink].filter(Boolean).map(normalizeImageUrl));
   const description = cleanDescription(item.longDescription || '');
   return {
     id: String(item.id), title: item.shortDescription,
@@ -460,7 +490,8 @@ function normalizeImageUrl(url) {
     .replace(/\\u002F/g, "/")
     .replace(/\\\//g, "/")
     .replace(/&amp;/g, "&")
-    .trim();
+    .trim()
+    .replace(/^(https?:\/\/img\.tradera\.net)\/(?:images|preview|thumbs|minithumb|large-fit|medium-fit|large|medium)\//i, '$1/large-fit/');
 }
 
 function dedupeByImageIdentity(urls) {
@@ -469,7 +500,7 @@ function dedupeByImageIdentity(urls) {
   for (const url of urls) {
     const identity = url
       .replace(/https?:\/\/img\.tradera\.net\//i, "")
-      .replace(/^(?:large-fit|medium-fit|large|medium|images)\//i, "")
+      .replace(/^(?:large-fit|medium-fit|large|medium|images|preview|thumbs|minithumb)\//i, "")
       .split("?")[0]
       .toLowerCase();
 
