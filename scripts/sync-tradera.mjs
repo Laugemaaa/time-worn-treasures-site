@@ -10,21 +10,22 @@ const SELLER_ALIAS = process.env.TRADERA_SELLER_ALIAS || "grandpasheritage";
 const SITE_URL = (process.env.SITE_URL || "https://grandpasheritage.com").replace(/\/+$/, "");
 
 const now = new Date();
-let products = [];
-
+let products;
 if (APP_ID && APP_KEY) {
-  try {
-    products = await fetchProductsFromApi(now);
-  } catch (error) {
-    console.warn(`Tradera API product sync failed: ${error.message}`);
-  }
+  try { products = await fetchProductsFromApi(now); }
+  catch (error) { console.warn('Tradera REST product sync failed: ' + error.message); }
+} else {
+  console.warn('TRADERA_APP_ID / TRADERA_APP_KEY are missing; using the public profile fallback.');
 }
-
-if (products.length === 0) {
-  try {
-    products = await scrapeProductsFromSellerProfile(now);
-  } catch (error) {
-    console.warn(`Tradera profile product sync failed: ${error.message}`);
+if (!products) {
+  try { products = await scrapeProductsFromSellerProfile(now); }
+  catch (error) {
+    console.warn('Tradera profile product sync failed: ' + error.message);
+    // Keep the last known listing when Tradera blocks the scheduled runner.
+    // Expired listings remain hidden by the frontend.
+    products = JSON.parse(await fs.readFile(path.join(process.cwd(), 'public', 'tradera-products.json'), 'utf8'));
+    if (!Array.isArray(products)) throw new Error('No valid previous product feed');
+    console.warn('Preserving previous product feed after a network failure.');
   }
 }
 
@@ -40,7 +41,7 @@ try {
   console.warn(`Tradera feedback sync failed: ${error.message}`);
 }
 const feedbackOutputPath = path.join(process.cwd(), "public", "tradera-feedback.json");
-await fs.writeFile(feedbackOutputPath, JSON.stringify(feedback, null, 2), "utf8");
+if (feedback.length > 0) await fs.writeFile(feedbackOutputPath, JSON.stringify(feedback, null, 2), "utf8");
 
 console.log(`Wrote ${feedback.length} Tradera feedback items to public/tradera-feedback.json`);
 
@@ -52,41 +53,35 @@ console.log(`Wrote sitemap with ${products.length + 1} URLs to public/sitemap.xm
 process.exit(0);
 
 async function fetchProductsFromApi(referenceDate) {
-  const endpoint = new URL("https://api.tradera.com/v3/PublicService.asmx/GetSellerItems");
-  endpoint.search = new URLSearchParams({
-    appId: APP_ID,
-    appKey: APP_KEY,
-    userId: SELLER_ID,
-    categoryId: "0",
-    filterType: "1",
-    minEndDate: "0001-01-01T00:00:00",
-    maxEndDate: "9999-12-31T23:59:59",
-  }).toString();
+  const endpoint = new URL('https://api.tradera.com/v4/items/seller/' + SELLER_ID);
+  endpoint.search = new URLSearchParams({filterActive: '1', filterItemType: '0'}).toString();
+  const response = await fetch(endpoint, { headers: {
+    Accept: 'application/json', 'X-App-Id': APP_ID, 'X-App-Key': APP_KEY,
+    'User-Agent': 'grandpas-heritage-site-sync/1.0',
+  }, signal: AbortSignal.timeout(30000) });
+  if (!response.ok) throw new Error('HTTP ' + response.status);
+  const items = await response.json();
+  if (!Array.isArray(items)) throw new Error('Unexpected Tradera REST response');
+  return items.map(item => mapRestItem(item, referenceDate)).filter(Boolean);
+}
 
-  const response = await fetch(endpoint, {
-    headers: {
-      Accept: "text/xml, application/xml",
-      "User-Agent": "grandpas-heritage-site-sync/1.0",
-    },
-  });
-
-  if (!response.ok) {
-    console.warn(`Tradera API request failed with ${response.status} ${response.statusText}`);
-    return [];
-  }
-
-  const xml = await response.text();
-  if (!xml.includes("GetSellerItemsResult")) {
-    console.warn("Unexpected Tradera API response shape.");
-    return [];
-  }
-
-  const apiProducts = findBlocks(xml, "Item")
-    .map((itemXml) => mapItem(itemXml, referenceDate))
-    .filter(Boolean)
-    .sort((a, b) => new Date(a.auctionEndDate).getTime() - new Date(b.auctionEndDate).getTime());
-
-  return enrichProductsFromItemPages(apiProducts, referenceDate);
+function mapRestItem(item, referenceDate) {
+  if (!item.id || !item.shortDescription || !item.itemLink || !item.endDate) return null;
+  if (item.status?.ended || new Date(item.endDate).getTime() <= referenceDate.getTime()) return null;
+  const listingType = classifyListingType(item.itemType);
+  if (!listingType) return null;
+  const images = [...new Set([...(item.detailedImageLinks || []).map(x => x.url), ...(item.imageLinks || []), item.thumbnailLink].filter(Boolean))];
+  const description = cleanDescription(item.longDescription || '');
+  return {
+    id: String(item.id), title: item.shortDescription,
+    slug: slugify(item.shortDescription) + '-' + item.id,
+    imageUrl: images[0] || 'https://placehold.co/600x600/d7c7ad/2f2117?text=Watch', images,
+    listingType, fixedPrice: listingType === 'fixed-price' ? item.buyItNowPrice ?? item.openingBid : undefined,
+    currentBidPrice: listingType === 'auction' && item.totalBids > 0 ? item.maxBid ?? item.openingBid : undefined,
+    startingBidPrice: item.openingBid, numberOfBids: item.totalBids, currency: 'SEK',
+    shortDescription: buildShortDescription(description), fullDescription: description || undefined,
+    auctionEndDate: item.endDate, timeRemaining: toDuration(referenceDate, item.endDate), traderaUrl: item.itemLink,
+  };
 }
 
 async function enrichProductsFromItemPages(products, referenceDate) {
@@ -115,8 +110,7 @@ async function scrapeProductsFromSellerProfile(referenceDate) {
   });
 
   if (!response.ok) {
-    console.warn(`Seller profile request failed with ${response.status} ${response.statusText}`);
-    return [];
+    throw new Error(`Seller profile request failed with ${response.status}`);
   }
 
   const html = await response.text();
