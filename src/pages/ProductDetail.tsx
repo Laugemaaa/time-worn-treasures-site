@@ -1,3 +1,4 @@
+import { ListingMediaViewer, type ListingMedia } from "@/components/ListingMediaViewer";
 import { extractWatchSpecifications } from "@/lib/watchSpecifications";
 import { useLocalizedContent } from "@/i18n/localizedContent";
 import { useLocalizedText } from "@/i18n/localizedText";
@@ -17,6 +18,7 @@ import {
   ChevronRight,
   Expand,
   ExternalLink,
+  Play,
 } from "lucide-react";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import { SEO, SITE_NAME, SITE_URL } from "@/components/SEO";
@@ -51,7 +53,7 @@ const ProductDetail = () => {
       setSelectedImageIndex((currentIndex) => {
         if (!data) return 0;
 
-        const imageCount = data.images?.length || 1;
+        const imageCount = (data.images?.length || 1) + (data.videoUrl ? 1 : 0);
         return currentIndex >= imageCount ? 0 : currentIndex;
       });
     } catch {
@@ -84,7 +86,12 @@ const ProductDetail = () => {
   }, [slug]);
 
   const galleryImages = product?.images?.length ? product.images : product ? [product.imageUrl] : [];
-  const selectedImage = galleryImages[selectedImageIndex] || product?.imageUrl || "";
+  const galleryMedia: ListingMedia[] = [
+    ...(product?.videoUrl ? [{kind: "video" as const, src: product.videoUrl, poster: product.videoPosterUrl || product.imageUrl}] : []),
+    ...galleryImages.map(src => ({kind: "image" as const, src})),
+  ];
+  const selectedMedia = galleryMedia[selectedImageIndex];
+  const videoLabel = ({en: "Watch video", da: "Se video", sv: "Se video", no: "Se video"})[lang];
   const specifications = extractWatchSpecifications(product?.fullDescription);
   const labelIndex = ({ en: 1, da: 2, sv: 3, no: 4 } as const)[lang];
   const seoDescription = product
@@ -96,13 +103,13 @@ const ProductDetail = () => {
     : "GrandpasHeritage curates vintage watches with character, patina, and honest descriptions.";
 
   const showPreviousImage = () => {
-    if (galleryImages.length < 2) return;
-    setSelectedImageIndex((current) => (current === 0 ? galleryImages.length - 1 : current - 1));
+    if (galleryMedia.length < 2) return;
+    setSelectedImageIndex((current) => (current === 0 ? galleryMedia.length - 1 : current - 1));
   };
 
   const showNextImage = () => {
-    if (galleryImages.length < 2) return;
-    setSelectedImageIndex((current) => (current === galleryImages.length - 1 ? 0 : current + 1));
+    if (galleryMedia.length < 2) return;
+    setSelectedImageIndex((current) => (current === galleryMedia.length - 1 ? 0 : current + 1));
   };
 
   return (
@@ -198,15 +205,9 @@ const ProductDetail = () => {
             {/* Image */}
             <div className="space-y-4">
               <div className="group relative overflow-hidden rounded-lg border border-border/70 bg-secondary shadow-[0_18px_50px_-24px_rgba(44,33,24,0.45)]">
-                <img
-                  src={selectedImage || product.imageUrl}
-                  alt={product.title}
-                  className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.015]"
-                  width={600}
-                  height={600}
-                />
+                {selectedMedia && <ListingMediaViewer media={selectedMedia} title={product.title} active={!lightboxOpen}/>}
 
-                {galleryImages.length > 1 && (
+                {galleryMedia.length > 1 && (
                   <>
                     <button
                       type="button"
@@ -227,23 +228,23 @@ const ProductDetail = () => {
                   </>
                 )}
 
-                <div className="absolute inset-x-0 bottom-0 flex items-end justify-between bg-gradient-to-t from-black/55 via-black/10 to-transparent px-4 pb-4 pt-10">
+                <div className={`pointer-events-none absolute inset-x-0 flex items-end justify-between px-4 ${selectedMedia?.kind === "video" ? "top-3" : "bottom-0 bg-gradient-to-t from-black/55 via-black/10 to-transparent pb-4 pt-10"}`}>
                   <span className="rounded-full border border-white/20 bg-black/35 px-3 py-1 text-xs font-medium text-white backdrop-blur-sm">
-                    {selectedImageIndex + 1} / {galleryImages.length}
+                    {selectedImageIndex + 1} / {galleryMedia.length}
                   </span>
                   <button
                     type="button"
                     onClick={() => setLightboxOpen(true)}
-                    className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-black/35 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-sm transition-all duration-150 hover:bg-black/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                    className="pointer-events-auto inline-flex items-center gap-2 rounded-full border border-white/20 bg-black/35 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-sm transition-all duration-150 hover:bg-black/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                     aria-label={tx("View larger")}
                   >
                     <Expand className="h-3.5 w-3.5" />{tx("View larger")}</button>
                 </div>
               </div>
 
-              {galleryImages.length > 1 && (
+              {galleryMedia.length > 1 && (
                 <div className="grid grid-cols-4 gap-3 sm:grid-cols-5">
-                  {galleryImages.map((image, index) => {
+                  {galleryMedia.map((media, index) => {
                     const isActive = index === selectedImageIndex;
 
                     return (
@@ -251,20 +252,21 @@ const ProductDetail = () => {
                         key={`${product.id}-image-${index}`}
                         type="button"
                         onClick={() => setSelectedImageIndex(index)}
-                        className={`overflow-hidden rounded-md border bg-secondary transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
+                        className={`relative overflow-hidden rounded-md border bg-secondary transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
                           isActive
                             ? "border-primary shadow-[0_10px_24px_-16px_rgba(27,58,92,0.65)]"
                             : "border-border hover:border-primary/50"
                         }`}
-                        aria-label={tx("Show image {n}", {n: index + 1})}
+                        aria-label={media.kind === "video" ? videoLabel : tx("Show image {n}", {n: index + 1})}
                       >
                         <img
-                          src={image}
+                          src={media.kind === "video" ? media.poster : media.src}
                           alt=""
                           aria-hidden="true"
                           className="aspect-square h-full w-full object-cover"
                           loading="lazy"
                         />
+                        {media.kind === "video" && <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/20"><Play aria-hidden="true" className="h-8 w-8 rounded-full bg-black/60 p-1.5 text-white"/></span>}
                       </button>
                     );
                   })}
@@ -327,13 +329,9 @@ const ProductDetail = () => {
           {product && (
             <div className="space-y-4">
               <div className="relative overflow-hidden rounded-lg bg-secondary">
-                <img
-                  src={selectedImage || product.imageUrl}
-                  alt={product.title}
-                  className="max-h-[78vh] w-full object-contain"
-                />
+                {selectedMedia && <ListingMediaViewer media={selectedMedia} title={product.title} active={lightboxOpen}/>}
 
-                {galleryImages.length > 1 && (
+                {galleryMedia.length > 1 && (
                   <>
                     <button
                       type="button"
@@ -355,9 +353,9 @@ const ProductDetail = () => {
                 )}
               </div>
 
-              {galleryImages.length > 1 && (
+              {galleryMedia.length > 1 && (
                 <div className="flex gap-3 overflow-x-auto pb-1">
-                  {galleryImages.map((image, index) => {
+                  {galleryMedia.map((media, index) => {
                     const isActive = index === selectedImageIndex;
 
                     return (
@@ -365,18 +363,19 @@ const ProductDetail = () => {
                         key={`${product.id}-lightbox-image-${index}`}
                         type="button"
                         onClick={() => setSelectedImageIndex(index)}
-                        className={`shrink-0 overflow-hidden rounded-md border bg-secondary transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
+                        className={`relative shrink-0 overflow-hidden rounded-md border bg-secondary transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
                           isActive ? "border-primary" : "border-border hover:border-primary/50"
                         }`}
-                        aria-label={tx("Show image {n}", {n: index + 1})}
+                        aria-label={media.kind === "video" ? videoLabel : tx("Show image {n}", {n: index + 1})}
                       >
                         <img
-                          src={image}
+                          src={media.kind === "video" ? media.poster : media.src}
                           alt=""
                           aria-hidden="true"
                           className="h-20 w-20 object-cover"
                           loading="lazy"
                         />
+                        {media.kind === "video" && <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/20"><Play aria-hidden="true" className="h-8 w-8 rounded-full bg-black/60 p-1.5 text-white"/></span>}
                       </button>
                     );
                   })}

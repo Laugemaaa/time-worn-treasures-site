@@ -90,6 +90,18 @@ async function fetchProductsFromApi(referenceDate) {
         }
       } catch { /* No previous description is available. */ }
     }
+    try {
+      const page = await fetch(product.traderaUrl, {signal: AbortSignal.timeout(20000), headers: {Accept: 'text/html'}});
+      if (!page.ok) throw new Error('HTTP ' + page.status);
+      Object.assign(product, extractListingVideo(await page.text()));
+    } catch {
+      try {
+        const previous = JSON.parse(await fs.readFile(path.join(process.cwd(), 'public', 'tradera-products.json'), 'utf8'));
+        const saved = previous.find(p => String(p.id) === product.id);
+        if (saved?.videoUrl) Object.assign(product, {videoUrl: saved.videoUrl, videoPosterUrl: saved.videoPosterUrl});
+      } catch { /* No previously discovered video. */ }
+    }
+    if (product.videoPosterUrl) product.images = product.images.filter(url => normalizeImageUrl(url) !== product.videoPosterUrl);
     products.push(product);
   }
   return products;
@@ -353,7 +365,8 @@ async function scrapeItemPage(itemUrl, referenceDate) {
   const viewText = matchText(text, /Visninger\s+(\d+(?:[., \u00a0\u202f]\d{3})*)(?!\d)/i);
   const views = viewText === "" ? undefined : Number(viewText.replace(/[^\d]/g, ""));
   const published = matchText(text, /Publiceret\s+([^\n]+)/i);
-  const imageUrls = extractImageUrls(html);
+  const video = extractListingVideo(html);
+  const imageUrls = extractImageUrls(html).filter(url => url !== video.videoPosterUrl);
   const imageUrl = imageUrls[0]
     || matchMeta(html, "og:image")
     || matchMeta(html, "twitter:image")
@@ -377,6 +390,7 @@ async function scrapeItemPage(itemUrl, referenceDate) {
     slug: `${slugify(title)}-${itemNumber || "tradera"}`,
     imageUrl,
     images: imageUrls.length > 0 ? imageUrls : [imageUrl],
+    ...video,
     shortDescription: buildShortDescription(description),
     fullDescription: description || undefined,
     listingType: embeddedItemData?.listingType,
@@ -781,4 +795,15 @@ function slugify(value) {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .replace(/-{2,}/g, "-");
+}
+
+function extractListingVideo(html) {
+  // Read only video elements from the listing, never arbitrary ad scripts.
+  for (const match of html.matchAll(/<video\b([^>]*)>([\s\S]*?)<\/video>/gi)) {
+    const source = (match[1] + ' ' + match[2]).match(/\bsrc=["'](https:\/\/static\.tradera\.net\/item\/videos\/[^"']+\.mp4(?:\?[^"']*)?)["']/i)?.[1];
+    if (!source) continue;
+    const poster = match[1].match(/\bposter=["']([^"']+)["']/i)?.[1];
+    return {videoUrl: decodeXml(source), videoPosterUrl: poster ? normalizeImageUrl(decodeXml(poster)) : undefined};
+  }
+  return {};
 }

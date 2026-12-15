@@ -6,6 +6,8 @@ export type Product = {
   slug: string;
   imageUrl: string;
   images?: string[];
+  videoUrl?: string;
+  videoPosterUrl?: string;
   shortDescription?: string;
   fullDescription?: string;
   historyNote?: string;
@@ -74,6 +76,8 @@ function normalizeProduct(value: unknown): Product {
       product.imageUrl ?? "https://placehold.co/600x600/d7c7ad/2f2117?text=Grandpa%27s+Heritage"
     ),
     images: Array.isArray(product.images) ? product.images.map(String) : undefined,
+    videoUrl: typeof product.videoUrl === "string" && product.videoUrl.startsWith("https://static.tradera.net/item/videos/") ? product.videoUrl : undefined,
+    videoPosterUrl: product.videoPosterUrl ? String(product.videoPosterUrl) : undefined,
     shortDescription: product.shortDescription ? String(product.shortDescription) : undefined,
     fullDescription: product.fullDescription ? String(product.fullDescription) : undefined,
     historyNote: product.historyNote ? String(product.historyNote) : undefined,
